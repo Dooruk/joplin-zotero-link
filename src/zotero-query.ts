@@ -94,12 +94,23 @@ export class ZoteroQuery {
         }).toString();
 
         try {
-            const res = await fetch(`http://localhost:${port}/api/users/0/items?${query}`, {
+            // Try Zotero 9+ endpoint first (/api/items)
+            let res = await fetch(`http://localhost:${port}/api/items?${query}`, {
                 method: 'get',
                 headers: {
                     'Content-Type': 'application/json'
                 }
             });
+
+            // Fallback to Zotero 7-8 endpoint if new one fails with 404
+            if (res.status === 404) {
+                res = await fetch(`http://localhost:${port}/api/users/0/items?${query}`, {
+                    method: 'get',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+            }
 
             if (res.status === 500) {
                 this.context.postMessage({
